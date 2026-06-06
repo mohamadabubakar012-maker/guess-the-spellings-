@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Bee Guessing Game</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f9; padding: 50px; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); display: inline-block; min-width: 320px; }
+        input { padding: 10px; width: 180px; font-size: 16px; margin: 10px; border: 1px solid #ccc; border-radius: 5px; text-transform: lowercase; }
+        button { padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        .audio-btn { background: #6c757d; }
+        .audio-btn:hover { background: #5a6268; }
+        .message { margin-top: 15px; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Spelling Guessing Game 🐝</h2>
+    <p>Listen to the secret word and type it correctly!</p>
+    
+    <div>
+        <button class="audio-btn" onclick="speakWord()">🔊 Hear Word</button>
+    </div>
+
+    <input type="text" id="guessInput" placeholder="Type your spelling here" autocomplete="off">
+    <br>
+    <button onclick="checkSpelling()">Submit Guess</button>
+    
+    <p class="message" id="feedback"></p>
+    <button id="nextBtn" style="display:none; background:#28a745;" onclick="nextWord()">Next Word ➡️</button>
+</div>
+
+<script>
+    // Pool of random test words (Feel free to add or change these words!)
+    const wordList = [
+        "apple", "banana", "elephant", "computer", "giraffe","dark", 
+        "guitar", "mountain", "science", "kingdom", "treasure","night", 
+        "champion", "journey", "galaxy", "island", "umbrella","establish"
+    ];
+
+    let currentWord = "";
+    let synth = window.speechSynthesis;
+
+    function selectRandomWord() {
+        const randomIndex = Math.floor(Math.random() * wordList.length);
+        currentWord = wordList[randomIndex];
+    }
+
+    function speakWord() {
+        if (synth.speaking) {
+            synth.cancel(); // Stop speaking if a word is already playing
+        }
+        
+        let utterance = new SpeechSynthesisUtterance(currentWord);
+        
+        // Fetch available system voices and choose a random one if available
+        let voices = synth.getVoices();
+        if (voices.length > 0) {
+            // Filters for English voices to ensure clear pronunciation
+            let engVoices = voices.filter(v => v.lang.startsWith('en'));
+            let targetVoices = engVoices.length > 0 ? engVoices : voices;
+            let randomVoice = targetVoices[Math.floor(Math.random() * targetVoices.length)];
+            utterance.voice = randomVoice;
+        }
+
+        utterance.rate = 0.9; // Slightly slower speed for clearer spelling identification
+        synth.speak(utterance);
+    }
+
+    function checkSpelling() {
+        const input = document.getElementById('guessInput');
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('nextBtn');
+        const userGuess = input.value.trim().toLowerCase();
+
+        if (!userGuess) {
+            feedback.innerText = "Please type a word before submitting!";
+            feedback.style.color = "red";
+            return;
+        }
+
+        if (userGuess === currentWord) {
+            feedback.innerText = "🎉 Correct! Outstanding spelling!";
+            feedback.style.color = "green";
+            nextBtn.style.display = "inline-block";
+        } else {
+            feedback.innerText = "❌ Incorrect spelling! Try listening again.";
+            feedback.style.color = "red";
+        }
+    }
+
+    function nextWord() {
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('nextBtn').style.display = "none";
+        document.getElementById('guessInput').value = '';
+        selectRandomWord();
+        // Automatically announce the new word after a tiny break
+        setTimeout(speakWord, 300);
+    }
+
+    // Initialize the first word when the page finishes loading
+    window.onload = function() {
+        selectRandomWord();
+        // Chrome requires user interaction before speaking, so the user must click "Hear Word" the first time.
+    };
+
+    // Ensure system voices are pre-loaded by the browser backend
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = synth.getVoices;
+    }
+</script>
+
+</body>
+</html>
